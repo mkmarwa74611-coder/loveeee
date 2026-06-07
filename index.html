@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Thread Heart Build</title>
+<style>
+    body {
+        margin: 0;
+        overflow: hidden;
+        background: black;
+    }
+
+    canvas {
+        display: block;
+    }
+
+    .m {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        font-size: 70px;
+        color: #2a0000;
+        font-family: Arial;
+        font-weight: bold;
+        text-shadow: 0 0 20px #3a0000;
+        pointer-events: none;
+    }
+</style>
+</head>
+<body>
+
+<canvas id="c"></canvas>
+<div class="m">M</div>
+
+<script>
+const canvas = document.getElementById("c");
+const ctx = canvas.getContext("2d");
+
+canvas.width = window.innerWidth;
+canvas.height = window.innerHeight;
+
+let t = 0;
+
+const totalPoints = 600;
+let points = [];
+
+// قلب رياضي
+function heart(ti, scale=14) {
+    let a = (ti / totalPoints) * Math.PI * 2;
+
+    let x = 16 * Math.pow(Math.sin(a), 3);
+    let y = -(13 * Math.cos(a) - 5*Math.cos(2*a) - 2*Math.cos(3*a) - Math.cos(4*a));
+
+    return {
+        x: canvas.width/2 + x * scale,
+        y: canvas.height/2 + y * scale
+    };
+}
+
+// تجهيز النقاط + حساب المسافة من المركز (لـ "خيط بخيط")
+for(let i=0;i<totalPoints;i++){
+    let p = heart(i);
+    let dx = p.x - canvas.width/2;
+    let dy = p.y - canvas.height/2;
+    p.dist = Math.sqrt(dx*dx + dy*dy);
+    points.push(p);
+}
+
+// ترتيب من الداخل للخارج (هذا سر "خيط بخيط")
+points.sort((a,b)=>a.dist - b.dist);
+
+function drawThread(p1, p2, alpha){
+    ctx.beginPath();
+    ctx.moveTo(p1.x, p1.y);
+
+    let cx = (p1.x + p2.x)/2 + Math.sin(t + p1.y*0.01)*6;
+    let cy = (p1.y + p2.y)/2 + Math.cos(t + p2.x*0.01)*6;
+
+    ctx.quadraticCurveTo(cx, cy, p2.x, p2.y);
+
+    ctx.strokeStyle = `rgba(120,0,0,${alpha})`;
+    ctx.lineWidth = 1.2;
+    ctx.shadowBlur = 10;
+    ctx.shadowColor = "#3a0000";
+    ctx.stroke();
+}
+
+function animate(){
+    ctx.clearRect(0,0,canvas.width,canvas.height);
+
+    // تقدم البناء (من المركز للخارج تدريجياً)
+    let speed = 0.8;
+    let maxDist = Math.max(...points.map(p=>p.dist));
+    let buildRadius = (Math.sin(t*0.5)+1)/2 * maxDist * speed;
+
+    for(let i=1;i<points.length;i++){
+        let p1 = points[i-1];
+        let p2 = points[i];
+
+        if(p2.dist < buildRadius){
+            let alpha = p2.dist / maxDist;
+            drawThread(p1, p2, alpha);
+        }
+    }
+
+    t += 0.02;
+    requestAnimationFrame(animate);
+}
+
+animate();
+
+window.addEventListener("resize", ()=>{
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+});
+</script>
+
+</body>
+</html>
